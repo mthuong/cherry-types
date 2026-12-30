@@ -1,0 +1,36 @@
+[
+  {
+    "name": "Sonnet",
+    "aliases": [],
+    "quote": "Sonnet ngọt dịu, ít chua",
+    "summary": "Giống mở màn mùa cherry New Zealand, thường có từ giữa tháng 12. Trái rất to, hình tim, vỏ bóng đỏ sẫm. Trong thử nghiệm ở Canada, đường đạt 21% còn độ chua thấp nhất trong bốn giống được so, nên vị nghiêng hẳn về ngọt.",
+    "taste": "Ngọt, ít chua",
+    "firmness": "Chắc vừa",
+    "skin": "Đỏ sẫm, bóng",
+    "flesh": "Trắng hồng",
+    "season": "Sớm, từ giữa tháng 12",
+    "cracking": "Trung bình, 16–26%",
+    "origin": "Summerland, Canada, đặt tên năm 1998",
+    "sources": [
+      { "title": "Hồ sơ giống Sonnet, CFIA Canada", "url": "https://active.inspection.gc.ca/english/plaveg/pbrpov/cropreport/che/app00001823e.shtml" },
+      { "title": "Fortune Fruit, New Zealand", "url": "https://www.fortunefruit.co.nz/varieties" }
+    ]
+  },
+  {
+    "name": "Celeste",
+    "aliases": ["Celesta", "Sumpaca"],
+    "quote": "Celeste nhiều đường, mua về ăn liền",
+    "summary": "Giống chín sớm, được đánh giá vị rất ngon và nhiều đường. Điểm yếu là dễ nứt khi gặp mưa và không giữ được lâu, nên mua về nên ăn sớm.",
+    "taste": "Rất ngon, nhiều đường",
+    "firmness": "Chắc vừa",
+    "skin": "Đỏ sẫm",
+    "flesh": "Đỏ",
+    "season": "Sớm",
+    "cracking": "Dễ nứt",
+    "origin": "Summerland, Canada, lai từ Van và Newstar",
+    "sources": [
+      { "title": "Celeste, Orange Pippin", "url": "https://www.orangepippin.com/cherries/celeste" },
+      { "title": "Celeste (Sumpaca), Excelentes Precios", "url": "https://en.excelentesprecios.com/celeste-cherry" }
+    ]
+  }
+]

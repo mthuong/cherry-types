@@ -1,0 +1,77 @@
+/* Gummed Prattle: mọi token giao diện nằm ở đây. Nguồn: DESIGN.md.
+   app.css và app.js chỉ đọc biến từ file này, không tự đặt màu, cỡ chữ hay số đo. */
+:root {
+  color-scheme: light;
+
+  /* Mực */
+  --ink: #16234A;
+  --secondary: #55618A;
+  --on-ink: #FFFFFF;
+  --on-tomato: #FFFFFF;
+
+  /* Giấy */
+  --canvas: #E8EFF4;
+  --tomato: #E5432B;  --tomato-lit: #EB5B44;
+  --butter: #FFCB42;  --butter-lit: #FFD15E;
+  --sky: #93C8F2;     --sky-lit: #9ECEF4;
+  --pink: #FFB3C6;    --pink-lit: #FFBBCC;
+
+  /* Đường kẻ, bóng, kính */
+  --grid: #16234A1A;
+  --paper-shadow: 0 1.5px 3px #16234A38;
+  --strip-shadow: 0 1px 2px #16234A33;
+  --glass: #FFFFFFB8;
+  --glass-edge: inset 0 0 0 0.5px #FFFFFF;
+  --glass-blur: blur(20px) saturate(1.6);
+
+  /* Phông: SF Rounded và New York trên máy Apple, Nunito và Source Serif ở nơi khác */
+  --rounded: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  --text: -apple-system, "SF Pro", "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --serif: ui-serif, "New York", "Source Serif 4", Georgia, serif;
+
+  /* Thang chữ */
+  --t-quote-full: 900 58px/1.19 var(--rounded);
+  --t-quote-hero: 900 46px/1.19 var(--rounded);
+  --t-voice-1: 900 34px/1.19 var(--rounded);
+  --t-voice-2: 700 25px/1.19 var(--rounded);
+  --t-voice-3: 600 23px/1.19 var(--text);
+  --t-voice-4: 500 23px/1.19 var(--serif);
+  --t-title: 800 28px/1.19 var(--rounded);
+  --t-section: 800 22px/1.19 var(--rounded);
+  --t-nav: 600 17px/1.2 var(--text);
+  --t-body: 400 17px/1.31 var(--text);
+  --t-button: 600 17px/1 var(--text);
+  --t-subtitle: 400 16px/1.2 var(--text);
+  --t-attribution: 400 15px/1.2 var(--text);
+  --t-strip: 900 15px/1 var(--rounded);
+  --t-bar-value: 700 14px/1.2 var(--rounded);
+  --t-annotation: 400 14px/1.2 var(--text);
+  --t-legend: 500 14px/1.2 var(--text);
+  --t-axis: 400 13px/1.2 var(--text);
+
+  /* Khoảng cách */
+  --margin: 20px;
+  --bubble-x: 18px;       --bubble-y: 15px;
+  --hero-x: 24px;         --hero-y: 20px;
+  --bubble-gap: 12px;
+  --pair-drop: 14px;
+  --list-min: 226px;      --list-max: 262px;
+  --section-gap: 26px;
+  --chart-gap: 16px;
+  --strip-height: 28px;   --strip-pitch: 36px;   --strip-inset: 9px;
+  --swatch-w: 18px;       --swatch-h: 12px;
+  --control: 46px;
+  --page: 480px;
+
+  /* Hình cắt giấy (px, app.js đọc để vẽ) */
+  --r-bubble: 14;  --r-tail: 2;  --r-pill: 9999px;
+  --tail: 22;      --tail-hero: 34;  --tail-full: 42;
+  --tail-near: 34; --tail-far: 64;   --tail-tip: 24;
+  /* Lệch góc x y: trên trái, trên phải, dưới phải, dưới trái */
+  --drift-a: 0 5 2 0 4 1 0 2;
+  --drift-b: 4 0 0 3 0 5 3 0;
+  --drift-c: 2 3 4 0 1 0 0 4;
+  /* Dải giấy và ảnh: cạnh lệch 1 đến 1.5px */
+  --cut-a: polygon(0 1px, 100% 0, calc(100% - 1.5px) 100%, 1px calc(100% - 1px));
+  --cut-b: polygon(1px 0, calc(100% - 1px) 1.5px, 100% calc(100% - 1px), 0 100%);
+}
