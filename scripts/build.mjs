@@ -1,4 +1,5 @@
 // Gom ảnh + ghi chú + dữ liệu giống thành thư mục _site để đăng lên GitHub Pages.
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { findVariety, parseName, parseNote } from './parse.mjs';
@@ -36,4 +37,17 @@ await mkdir(at('_site/'));
 await cp(at('web/'), at('_site/'), { recursive: true });
 await cp(at('photos/'), at('_site/photos/'), { recursive: true });
 await writeFile(at('_site/cherries.json'), JSON.stringify(cherries, null, 2));
+
+// GitHub Pages cho trình duyệt giữ file 10 phút. Gắn mã nội dung vào tên file để reload là thấy bản mới.
+const stamp = async (file, names) => {
+  let text = await readFile(at(`_site/${file}`), 'utf8');
+  for (const name of names) {
+    const hash = createHash('sha256').update(await readFile(at(`_site/${name}`))).digest('hex').slice(0, 8);
+    if (!text.includes(name)) throw new Error(`${file} không còn dùng ${name}`);
+    text = text.replace(name, `${name}?v=${hash}`);
+  }
+  await writeFile(at(`_site/${file}`), text);
+};
+await stamp('app.js', ['cherries.json']);
+await stamp('index.html', ['theme.css', 'app.css', 'app.js']);
 console.log(`Đã dựng _site với ${cherries.length} thùng cherry.`);
