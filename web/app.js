@@ -306,7 +306,7 @@ function route() {
   if (!first && arg !== 'tim') screen.focus({ preventScroll: true });
 }
 try {
-  const res = await fetch('cherries.json');
+  const res = await fetch('cherries.json', { cache: 'no-cache' });
   if (!res.ok) throw new Error(res.status);
   cherries = await res.json();
   for (const id of picked) if (!cherries.some((c) => c.id === id)) picked.delete(id);
