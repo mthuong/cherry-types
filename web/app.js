@@ -49,6 +49,7 @@ const money = (k) => (k >= 1000 ? `${vn(k / 1000)} triệu` : `${vn(k)}k`);
 const perKg = (c) => (c.pricePerKg ? `${vn(c.pricePerKg)}k` : null);
 const sizeOf = (c) => parseInt(c.size, 10) || 0;
 const sizeText = (c) => c.size?.replace('-', '\u2060–\u2060'); // không ngắt dòng giữa 28–30
+const byRank = (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || sizeOf(b) - sizeOf(a) || (b.pricePerKg ?? 0) - (a.pricePerKg ?? 0);
 const brandOf = (c) => c.brandFull ?? c.brand;
 const list = (...parts) => parts.filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase());
 const photoUrl = (c) => `photos/${encodeURIComponent(c.photo)}`;
@@ -57,7 +58,7 @@ const photoUrl = (c) => `photos/${encodeURIComponent(c.photo)}`;
 const voice = (c) => { const s = sizeOf(c); return s >= 30 ? 1 : s >= 28 ? 2 : s >= 26 ? 3 : 4; };
 /* Giá mỗi ký quyết định màu giấy và phía đứng */
 const paper = (c) => (!c.pricePerKg ? 'pink' : c.pricePerKg < PRICE_SPLIT ? 'butter' : 'sky');
-const quote = (c) => c.quote ?? c.about?.quote ?? list(c.variety, perKg(c) ? `${perKg(c)}\u00a0một\u00a0ký` : c.size && `size\u00a0${sizeText(c)}`);
+const quote = (c) => c.quote ?? c.about?.quote ?? list(c.variety, c.size && `size\u00a0${sizeText(c)}`);
 
 /* ---------- cắt giấy ---------- */
 let gradientId = 0;
@@ -117,23 +118,20 @@ const group = (...kids) => h('div', { class: 'group' }, kids);
 
 /* ---------- màn hình ---------- */
 function home() {
-  const ranked = [...cherries].sort((a, b) => sizeOf(b) - sizeOf(a) || (b.pricePerKg ?? 0) - (a.pricePerKg ?? 0));
-  const [hero, ...rest] = ranked;
+  const [hero, ...rest] = cherries;
   const kinds = new Set(cherries.map((c) => c.variety)).size;
-  const prices = cherries.map((c) => c.pricePerKg).filter(Boolean);
-  const [low, high] = [Math.min(...prices), Math.max(...prices)];
   setBar(
     group(disc('search', 'Tìm trong sổ', { href: '#/so/tim' }), disc('camera', 'Thêm ảnh thùng mới trên GitHub', { href: `${REPO}/upload/main/photos`, target: '_blank', rel: 'noopener' })),
     h('a', { class: 'pill', href: '#/so' }, 'Xem cả sổ'),
   );
   return h('div', { class: 'home' },
     h('h1', { class: 'title' }, cherries.length ? `Mình đã thử ${kinds} giống cherry` : 'Sổ cherry còn trống'),
-    h('p', { class: 'subtitle' }, !cherries.length ? 'Thêm ảnh đầu tiên để bắt đầu.' : !prices.length ? 'Chưa thùng nào ghi đủ giá.' : low === high ? `Giá ${vn(low)}k một ký.` : `Rẻ nhất ${vn(low)}k, đắt nhất ${vn(high)}k một ký.`),
+    h('p', { class: 'subtitle' }, !cherries.length ? 'Thêm ảnh đầu tiên để bắt đầu.' : hero.rank ? `Ngon nhất đến giờ là ${hero.variety}.` : 'Chưa xếp hạng giống nào.'),
     hero && bubble(hero, { kind: 'hero', color: 'tomato' }),
-    hero && h('p', { class: 'by hero-by' }, list(`${hero.variety}, trái to nhất`, hero.size && `size ${sizeText(hero)}`)),
+    hero && h('p', { class: 'by hero-by' }, list(hero.rank && `hạng ${hero.rank}`, brandOf(hero))),
     rest.length > 0 && h('div', { class: 'pair' }, rest.slice(0, 2).map((c, i) => h('div', {},
       bubble(c, { side: i ? 'right' : 'left', variant: i ? 'c' : 'b' }),
-      h('p', { class: 'by' }, list(brandOf(c), perKg(c) && `${perKg(c)} một ký`))))),
+      h('p', { class: 'by' }, list(c.rank && `hạng ${c.rank}`, brandOf(c)))))),
   );
 }
 
@@ -159,11 +157,14 @@ function book(focusSearch) {
     const words = fold(term).split(/\s+/).filter(Boolean);
     const pass = FILTERS.find(([k]) => k === filter)[2];
     const found = cherries.filter((c) => pass(c) && words.every((w) => haystack(c).includes(w)));
-    const byCountry = Map.groupBy ? Map.groupBy(found, (c) => c.country ?? 'Chưa rõ nước')
-      : found.reduce((m, c) => { const k = c.country ?? 'Chưa rõ nước'; return m.set(k, [...(m.get(k) ?? []), c]); }, new Map());
+    const groups = new Map();
+    for (const c of found) {
+      const key = c.rank ? `Hạng ${c.rank}` : 'Chưa xếp hạng';
+      groups.set(key, [...(groups.get(key) ?? []), c]);
+    }
     let n = 0;
-    results.replaceChildren(...[...byCountry].flatMap(([country, items]) => [
-      h('h2', { class: 'period' }, country),
+    results.replaceChildren(...[...groups].flatMap(([rank, items]) => [
+      h('h2', { class: 'period' }, rank),
       h('ul', {}, items.map((c) => entry(c, 'abc'[n++ % 3]))),
     ]));
     if (!found.length) results.append(h('div', { class: 'empty' },
@@ -180,7 +181,7 @@ function book(focusSearch) {
     const pick = disc(on ? 'check' : 'plus', label, { 'aria-pressed': String(on), disabled: full, 'data-pick': c.id, onclick: () => { toggle(c.id); draw(); results.querySelector(`[data-pick="${c.id}"]`)?.focus(); } });
     pick.classList.add('pick');
     return h('li', { class: `entry ${side}` },
-      h('div', {}, bubble(c, { side, variant }), h('p', { class: 'by' }, h('span', {}, list(brandOf(c), c.size && `size ${sizeText(c)}`)), h('br'), perKg(c) ? `${perKg(c)} một ký` : 'Chưa đủ giá')),
+      h('div', {}, bubble(c, { side, variant }), h('p', { class: 'by' }, h('span', {}, list(brandOf(c), c.size && `size ${sizeText(c)}`)), h('br'), list(c.country, perKg(c) ? `${perKg(c)} một ký${c.year ? ` năm ${c.year}` : ''}` : 'chưa đủ giá'))),
       pick);
   }
   function drawBar() {
@@ -227,6 +228,7 @@ function detail(id) {
     bubble(c, { kind: 'full', color: 'tomato', href: null }),
     h('h2', { class: 'section' }, c.variety),
     h('p', { class: 'where' }, list(brandOf(c), c.country)),
+    c.rank && h('p', { class: 'where' }, `Hạng ${c.rank} theo cảm nhận cá nhân`),
     a && h('p', { class: 'body lead' }, a.summary),
     h('a', { class: 'photo', href: photoUrl(c), target: '_blank', rel: 'noopener' }, h('img', { src: photoUrl(c), alt: `Thùng cherry ${c.variety} của ${brandOf(c)}, chụp cùng nhãn. Mở ảnh gốc.` })),
     c.look && h('h2', { class: 'section' }, 'Nhìn thùng này'),
@@ -236,7 +238,7 @@ function detail(id) {
     c.again && h('p', { class: 'body' }, `Mua lại: ${c.again}`),
     h('a', { class: 'text-link', href: noteUrl, target: '_blank', rel: 'noopener' }, c.note ? 'Sửa cảm nhận' : 'Ghi cảm nhận'),
     h('h2', { class: 'section' }, 'Trên nhãn'),
-    facts([['Giá thùng', c.price && money(c.price)], ['Mỗi ký', perKg(c)], ['Khối lượng', c.weightKg && `${vn(c.weightKg)} kg`], ['Size', sizeText(c)], ['Nơi trồng', c.country], ['Vườn', c.grower], ['Xuất khẩu', c.exporter], ['Phân loại', c.grade], ['Lô', c.batch], ['Ngày mua', c.date]]),
+    facts([['Năm mua', c.year], ['Giá thùng', c.price && money(c.price)], ['Mỗi ký', perKg(c)], ['Khối lượng', c.weightKg && `${vn(c.weightKg)} kg`], ['Size', sizeText(c)], ['Nơi trồng', c.country], ['Vườn', c.grower], ['Xuất khẩu', c.exporter], ['Phân loại', c.grade], ['Lô', c.batch], ['Ngày mua', c.date]]),
     a && h('h2', { class: 'section' }, `Về giống ${a.name}`),
     a && facts([['Vị', a.taste], ['Độ chắc', a.firmness], ['Vỏ', a.skin], ['Thịt', a.flesh], ['Mùa', a.season], ['Nứt do mưa', a.cracking], ['Gốc', a.origin]]),
     a?.sources?.length > 0 && h('p', { class: 'sources' }, 'Nguồn: ', a.sources.flatMap((s, i) => [i ? '; ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.title)])),
@@ -244,29 +246,43 @@ function detail(id) {
 }
 
 function compare(ids) {
-  const items = [...new Set(ids)].map((id) => cherries.find((c) => c.id === id)).filter(Boolean).slice(0, MAX_PICK);
+  const items = [...new Set(ids)].map((id) => cherries.find((c) => c.id === id)).filter(Boolean).slice(0, MAX_PICK).sort(byRank);
   setBar(group(disc('back', 'Về cả sổ', { href: '#/so' })), h('a', { class: 'pill', href: '#/so' }, items.length < 2 ? 'Chọn thùng' : 'Đổi lựa chọn'));
   if (items.length < 2) return h('div', {}, h('h1', { class: 'title' }, 'Cần ít nhất 2 thùng để so sánh'), h('p', { class: 'subtitle' }, 'Mở cả sổ rồi bấm dấu cộng cạnh mỗi thùng.'));
 
   const name = (c) => (items.filter((o) => o.variety === c.variety).length > 1 ? `${c.variety} ${c.brand}` : c.variety);
+  const years = [...new Set(items.map((c) => c.year ?? ''))];
   const unpriced = items.filter((c) => !c.pricePerKg);
   const priced = items.filter((c) => c.pricePerKg).sort((a, b) => b.pricePerKg - a.pricePerKg);
   const [top, low] = [priced[0], priced.at(-1)];
   const gap = priced.length > 1 ? top.pricePerKg - low.pricePerKg : 0;
-  const headline = priced.length < 2 ? 'Chưa đủ giá để so' : gap ? `${name(top)} đắt hơn ${name(low)} ${vn(gap)}k mỗi ký` : 'Các thùng này cùng giá mỗi ký';
+  const [best, second] = items;
+  const ranked = second.rank && best.rank !== second.rank;
+  const headline = !ranked ? 'Chưa đủ thứ hạng để so' : items.length > 2 ? `${name(best)} ngon nhất trong ${items.length} thùng` : `${name(best)} ngon hơn ${name(second)}`;
+  const priceLine = priced.length < 2 ? 'Chưa đủ giá để so' : gap ? `${name(top)} đắt hơn ${name(low)} ${vn(gap)}k mỗi ký` : 'Các thùng này cùng giá mỗi ký';
   const max = Math.ceil((top?.pricePerKg ?? 100) / 100) * 100;
   const step = Math.ceil(max / 500) * 100;
   const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step);
-  const sizes = [...new Set(items.map(sizeText).filter(Boolean))];
   const rows = [
-    ['Mỗi ký', perKg], ['Giá thùng', (c) => c.price && money(c.price)], ['Khối lượng', (c) => c.weightKg && `${vn(c.weightKg)} kg`],
-    ['Size', sizeText], ['Nước', (c) => c.country], ['Nhãn hàng', brandOf], ['Vườn trồng', (c) => c.grower],
+    ['Hạng', (c) => c.rank ?? 'Chưa xếp'], ['Cảm nhận khi ăn', (c) => c.note ?? 'Chưa ghi'],
     ['Vị của giống', (c) => c.about?.taste], ['Độ chắc', (c) => c.about?.firmness], ['Màu vỏ', (c) => c.about?.skin], ['Mùa', (c) => c.about?.season], ['Nứt do mưa', (c) => c.about?.cracking],
-    ['Cảm nhận khi ăn', (c) => c.note ?? 'Chưa ghi'],
+    ['Nước', (c) => c.country], ['Nhãn hàng', brandOf], ['Vườn trồng', (c) => c.grower],
   ];
+  const lastRows = [
+    ['Năm mua', (c) => c.year], ['Mỗi ký', perKg], ['Giá thùng', (c) => c.price && money(c.price)], ['Khối lượng', (c) => c.weightKg && `${vn(c.weightKg)} kg`], ['Size', sizeText],
+  ];
+  const table = (rows) => h('table', { class: `cols-${items.length}` },
+    h('thead', {}, h('tr', {}, items.map((c) => h('th', { scope: 'col' }, swatch(paper(c)), h('a', { href: `#/thung/${c.id}` }, name(c)))))),
+    h('tbody', {}, rows.filter(([, get]) => items.some(get)).flatMap(([label, get]) => [
+      h('tr', {}, h('th', { colspan: items.length, scope: 'rowgroup' }, label)),
+      h('tr', {}, items.map((c) => h('td', {}, String(get(c) || 'Chưa rõ')))),
+    ])));
   return h('div', { class: 'compare' },
     h('h1', { class: 'title' }, headline),
-    h('p', { class: 'subtitle' }, sizes.length > 1 ? `Size cũng khác nhau: ${sizes.join(', ')}.` : sizes.length ? `Cùng size ${sizes[0]}.` : 'Chưa ghi size.'),
+    h('p', { class: 'subtitle' }, ranked ? 'Theo cảm nhận cá nhân.' : 'Mới có thông tin trên nhãn và về giống.'),
+    table(rows),
+    h('h2', { class: 'section' }, years.length === 1 && years[0] ? `Giá tham khảo năm ${years[0]}` : 'Giá tham khảo theo năm mua'),
+    h('p', { class: 'subtitle' }, `${priceLine}.`),
     priced.length > 0 && h('div', { class: 'chart' },
       h('div', { class: 'plot', 'aria-hidden': 'true' }, ticks.map((t) => h('i', { class: 'line', style: `left:${(t / max) * 100}%` })), ticks.map((t, i) => h('span', { class: 'tick', style: `left:${(t / max) * 100}%` }, i ? vn(t) : '0k'))),
       h('ul', { 'aria-label': 'Giá mỗi ký' }, priced.map((c) => h('li', {},
@@ -274,13 +290,7 @@ function compare(ids) {
         h('span', { class: 'value' }, perKg(c)))))),
     unpriced.length > 0 && h('p', { class: 'hint' }, `Chưa đủ giá để vẽ: ${unpriced.map(name).join(', ')}.`),
     h('ul', { class: 'legend' }, legend('butter', `Dưới ${PRICE_SPLIT}k một ký`), legend('sky', `Từ ${PRICE_SPLIT}k một ký`)),
-    h('h2', { class: 'section' }, 'Đặt cạnh nhau'),
-    h('table', { class: `cols-${items.length}` },
-      h('thead', {}, h('tr', {}, items.map((c) => h('th', { scope: 'col' }, swatch(paper(c)), h('a', { href: `#/thung/${c.id}` }, name(c)))))),
-      h('tbody', {}, rows.filter(([, get]) => items.some(get)).flatMap(([label, get]) => [
-        h('tr', {}, h('th', { colspan: items.length, scope: 'rowgroup' }, label)),
-        h('tr', {}, items.map((c) => h('td', {}, String(get(c) || 'Chưa rõ')))),
-      ]))),
+    table(lastRows),
   );
 }
 function missing() {
@@ -308,7 +318,7 @@ function route() {
 try {
   const res = await fetch('cherries.json', { cache: 'no-cache' });
   if (!res.ok) throw new Error(res.status);
-  cherries = await res.json();
+  cherries = (await res.json()).sort(byRank);
   for (const id of picked) if (!cherries.some((c) => c.id === id)) picked.delete(id);
   addEventListener('hashchange', route);
   route();

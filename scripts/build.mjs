@@ -2,11 +2,12 @@
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname } from 'node:path';
-import { findVariety, parseName, parseNote } from './parse.mjs';
+import { findVariety, fold, parseName, parseNote, parseRanking } from './parse.mjs';
 
 const root = new URL('../', import.meta.url);
 const at = (p) => new URL(p, root);
 const varieties = JSON.parse(await readFile(at('data/varieties.json'), 'utf8'));
+const ranking = parseRanking(await readFile(at('data/xep-hang.md'), 'utf8')).map((n) => fold(findVariety(n, varieties)?.name ?? n));
 const files = await readdir(at('photos/'));
 const cherries = [];
 
@@ -22,15 +23,19 @@ for (const file of files.sort()) {
   const missing = ['country', 'variety', 'weightKg', 'price', 'size'].filter((k) => !c[k]);
   if (missing.length) console.warn(`::warning::"${file}" thiếu: ${missing.join(', ')}`);
   const about = c.variety && findVariety(c.variety, varieties);
+  const variety = about?.name ?? c.variety ?? c.brand;
   cherries.push({
     ...c,
-    variety: about?.name ?? c.variety ?? c.brand,
+    variety,
+    rank: ranking.indexOf(fold(variety)) + 1 || null,
     photo: file,
     noteFile: noteFile ?? null,
     ...(noteFile ? parseNote(await readFile(at(`photos/${encodeURIComponent(noteFile)}`), 'utf8')) : {}),
     about: about ?? null,
   });
 }
+
+for (const name of ranking) if (!cherries.some((c) => fold(c.variety) === name)) console.warn(`::warning::Xếp hạng có "${name}" nhưng chưa có thùng nào của giống này.`);
 
 await rm(at('_site/'), { recursive: true, force: true });
 await mkdir(at('_site/'));

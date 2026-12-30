@@ -126,7 +126,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 li:nth-child(even) .strip span { clip-path: var(--cut-b); }
 .chart .value { flex: none; margin-left: 6px; padding: 2px; background: var(--canvas); font: var(--t-annotation); color: var(--secondary); }
 .compare .section { margin-top: var(--section-gap); }
-table { width: 100%; margin-top: 10px; border-collapse: collapse; table-layout: fixed; }
+table { width: 100%; margin-top: 18px; border-collapse: collapse; table-layout: fixed; }
 th, td { padding: 0 10px 0 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; font: var(--t-attribution); }
 thead th { font: var(--t-strip); line-height: 1.2; }
 thead th .swatch { display: block; margin-bottom: 6px; }

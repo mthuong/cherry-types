@@ -37,7 +37,7 @@ export function parseName(filename) {
     id: slug(base),
     country: known ? known[1] : null,
     brand: known ? brandWords.join(' ') : head,
-    variety: null, weightKg: null, price: null, size: null,
+    variety: null, weightKg: null, price: null, size: null, year: null,
   };
   for (const part of rest) {
     const f = fold(part);
@@ -48,6 +48,7 @@ export function parseName(filename) {
     else if (parsePrice(part) !== null) {
       const n = parsePrice(part);
       if (out.price !== null && n < 50) out.size = String(n);
+      else if (out.price !== null && n >= 2000 && n < 2100) out.year = String(n);
       else out.price = n;
     } else if (!out.variety) out.variety = part;
   }
@@ -58,7 +59,7 @@ export function parseName(filename) {
 const NOTE_KEYS = {
   'nhan hang': 'brandFull', 'nha xuat khau': 'exporter', 'vuon trong': 'grower',
   'phan loai': 'grade', 'lo': 'batch', 'nhin thung': 'look', 'cam nhan': 'note',
-  'cau noi': 'quote', 'mua lai': 'again', 'ngay mua': 'date',
+  'cau noi': 'quote', 'mua lai': 'again', 'ngay mua': 'date', 'nam': 'year',
 };
 
 export function parseNote(text) {
@@ -72,6 +73,11 @@ export function parseNote(text) {
   }
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
 }
+
+// Mỗi dòng một giống, dòng trên ngon hơn. Số đầu dòng chỉ để dễ đọc, hạng tính theo thứ tự.
+export const parseRanking = (text) =>
+  text.normalize('NFC').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+    .map((l) => l.replace(/^(\d+[.)]|[-*])\s*/, '').trim()).filter(Boolean);
 
 export function findVariety(name, varieties) {
   const f = fold(name);
